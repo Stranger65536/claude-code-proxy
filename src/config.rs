@@ -1055,10 +1055,18 @@ pub fn cursor_client_version() -> String {
 }
 
 fn detect_cursor_agent_version() -> Option<String> {
-    let output = std::process::Command::new("cursor-agent")
-        .arg("--version")
-        .output()
-        .ok()?;
+    let mut command = std::process::Command::new("cursor-agent");
+    command.arg("--version");
+
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+
+    let output = command.output().ok()?;
     if !output.status.success() {
         return None;
     }
